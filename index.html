@@ -24,10 +24,12 @@ h1{background:#14203a;color:#d6b260;margin:0;padding:8px;text-align:center;font-
 #st{padding:2px 10px;font-size:22px;text-align:center}
 .item{display:block;margin:5px 8px;padding:8px 12px;background:#fff;border-right:5px solid #d6b260;border-radius:10px;text-decoration:none;color:#14203a}
 .go{text-decoration:none;color:#14203a;display:block}.ex a{display:inline-block;margin:4px 0 0 6px;padding:4px 12px;background:#14203a;color:#d6b260;border-radius:10px;text-decoration:none;font-size:21px}.item b{font-size:24px;display:block}.item span{font-size:21px;color:#555}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 4px}#chips a{display:inline-block;padding:4px 12px;border:2px solid #14203a;border-radius:10px;background:#fff;color:#14203a;text-decoration:none;font-size:21px}
 </style></head><body>
 <h1>دليل الأماكن الأقرب ليا</h1>
 <div id="btns"></div>
 <div id="st">اضغط على اللي عايزه</div>
+<div id="chips"></div>
 <div id="list"></div>
 <script>
 var C=[
@@ -35,17 +37,29 @@ var C=[
 ["مستشفى",'nwr["amenity"="hospital"]'],
 ["صيدلية",'nwr["amenity"="pharmacy"]'],
 ["مطعم",'nwr["amenity"="restaurant"]'],
+["حلواني",'nwr["shop"="pastry"];nwr["shop"="confectionery"]'],
 ["كافيه",'nwr["amenity"="cafe"]'],
 ["كنيسة",'nwr["amenity"="place_of_worship"]["religion"="christian"]'],
 ["مول",'nwr["shop"="mall"]'],
-["مكتبة",'nwr["amenity"="library"];nwr["shop"="books"];nwr["shop"="stationery"]']
+["مكتبة",'nwr["amenity"="library"];nwr["shop"="books"];nwr["shop"="stationery"]'],
+["العربية",'nwr["shop"="car_repair"];nwr["shop"="car_parts"];nwr["shop"="tyres"]']
 ];
+var X={
+"بنزينة":[["محطة غسيل سيارات","محطة غسيل سيارات"]],
+"مستشفى":[["طوارئ","مستشفى طوارئ"],["مستشفى أطفال","مستشفى أطفال"],["معمل تحاليل","معمل تحاليل"]],
+"صيدلية":[["صيدلية 24 ساعة","صيدلية 24 ساعة"]],
+"مطعم":[["كنتاكي","كنتاكي"],["ماكدونالدز","ماكدونالدز"],["بيتزا هت","بيتزا هت"],["هرفي","هرفي"],["كوك دور","كوك دور"],["بوفيه المحطة","بوفيه المحطة"]],
+"حلواني":[["العبد","العبد حلويات"],["السيد","السيد حلويات"],["الحلواني","الحلواني حلويات"],["أبو عوف","أبو عوف"]],
+"كافيه":[["ستاربكس","ستاربكس"],["كوستا","كوستا كافيه"],["سيلانترو","سيلانترو"],["كافيه ريفيرا","كافيه ريفيرا"]],
+"العربية":[["قطع غيار","قطع غيار سيارات"],["فني تكييف سيارات","فني تكييف سيارات"],["ميكانيكي","ميكانيكي سيارات"],["تصليح زجاج","تصليح زجاج سيارات"],["كاوتش","كاوتش سيارات"],["كهربائي سيارات","كهربائي سيارات"],["سمكري ودوكو","سمكري ودوكو سيارات"],["تغيير زيت","تغيير زيت سيارات"],["ونش","ونش انقاذ سيارات"]]
+};
+function chips(i){var d=document.getElementById('chips');d.innerHTML='';(X[C[i][0]]||[]).forEach(function(p){var a=document.createElement('a');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p[1]);a.target='_blank';a.textContent=p[0];d.appendChild(a)})}
 var R=10000,btns=document.getElementById('btns'),st=document.getElementById('st'),list=document.getElementById('list');
 C.forEach(function(c,i){var b=document.createElement('button');b.textContent=c[0];b.onclick=function(){go(i,b)};btns.appendChild(b)});
 function dist(a,b,c,d){var p=Math.PI/180,x=Math.sin((c-a)*p/2),y=Math.sin((d-b)*p/2);
  var h=x*x+Math.cos(a*p)*Math.cos(c*p)*y*y;return 12742000*Math.asin(Math.sqrt(h))}
 function go(i,b){
- [].forEach.call(btns.children,function(x){x.className=''});b.className='on';
+ [].forEach.call(btns.children,function(x){x.className=''});b.className='on';chips(i);
  list.innerHTML='';st.textContent='بحدد مكانك...';
  if(!navigator.geolocation){st.textContent='الموبايل مش بيدّي الموقع';return}
  navigator.geolocation.getCurrentPosition(function(p){

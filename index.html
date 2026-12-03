@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="لاقي أقرب الأماكن حواليك وودّيك عليها: بنزينة، مستشفى، صيدلية، مطعم، كافيه، كنيسة، مول، مكتبة.">
+<meta property="og:title" content="الأقرب ليا">
+<meta property="og:description" content="لاقي أقرب الأماكن حواليك وودّيك عليها: بنزينة، مستشفى، صيدلية، مطعم، كافيه، كنيسة، مول، مكتبة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://george2238411.github.io/nearby-places-test/">
+<meta property="og:image" content="https://george2238411.github.io/nearby-places-test/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#10264a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<title>الأقرب ليا</title>
+<style>
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f6f0e4;color:#10264a;font-size:22px}
+h1{background:#10264a;color:#e0b84c;margin:0;padding:18px;text-align:center;font-size:28px}
+#btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+#btns button{font-size:26px;padding:20px 8px;border:3px solid #10264a;border-radius:14px;background:#fff;color:#10264a;font-weight:bold}
+#btns button.on{background:#10264a;color:#e0b84c}
+#st{padding:8px 16px;font-size:22px;text-align:center}
+.item{display:block;margin:10px 14px;padding:16px;background:#fff;border-right:8px solid #e0b84c;border-radius:10px;text-decoration:none;color:#10264a}
+.go{text-decoration:none;color:#10264a;display:block}.ex a{display:inline-block;margin:8px 0 0 8px;padding:10px 16px;background:#10264a;color:#e0b84c;border-radius:10px;text-decoration:none;font-size:21px}.item b{font-size:24px;display:block}.item span{font-size:21px;color:#555}
+</style></head><body>
+<h1>الأقرب ليا</h1>
+<div id="btns"></div>
+<div id="st">اضغط على اللي عايزه</div>
+<div id="list"></div>
+<script>
+var C=[
+["بنزينة",'nwr["amenity"="fuel"]'],
+["مستشفى",'nwr["amenity"="hospital"]'],
+["صيدلية",'nwr["amenity"="pharmacy"]'],
+["مطعم",'nwr["amenity"="restaurant"]'],
+["كافيه",'nwr["amenity"="cafe"]'],
+["كنيسة",'nwr["amenity"="place_of_worship"]["religion"="christian"]'],
+["مول",'nwr["shop"="mall"]'],
+["مكتبة",'nwr["amenity"="library"];nwr["shop"="books"];nwr["shop"="stationery"]']
+];
+var R=10000,btns=document.getElementById('btns'),st=document.getElementById('st'),list=document.getElementById('list');
+C.forEach(function(c,i){var b=document.createElement('button');b.textContent=c[0];b.onclick=function(){go(i,b)};btns.appendChild(b)});
+function dist(a,b,c,d){var p=Math.PI/180,x=Math.sin((c-a)*p/2),y=Math.sin((d-b)*p/2);
+ var h=x*x+Math.cos(a*p)*Math.cos(c*p)*y*y;return 12742000*Math.asin(Math.sqrt(h))}
+function go(i,b){
+ [].forEach.call(btns.children,function(x){x.className=''});b.className='on';
+ list.innerHTML='';st.textContent='بحدد مكانك...';
+ if(!navigator.geolocation){st.textContent='الموبايل مش بيدّي الموقع';return}
+ navigator.geolocation.getCurrentPosition(function(p){
+  var la=p.coords.latitude,lo=p.coords.longitude;st.textContent='بدوّر في حدود ١٠ كم...';
+  var q='[out:json][timeout:25];('+C[i][1].split(';').map(function(s){return s+'(around:'+R+','+la+','+lo+')'}).join(';')+';);out center 150;';
+  var EP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  function tryEp(k){
+   if(k>=EP.length)return Promise.reject(new Error('all failed'));
+   st.textContent='بدوّر في حدود ١٠ كم... (سيرفر '+(k+1)+' من '+EP.length+')';
+   var ac=new AbortController(),t=setTimeout(function(){ac.abort()},15000);
+   return fetch(EP[k],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal})
+    .then(function(r){clearTimeout(t);if(!r.ok)throw new Error('bad');return r}).catch(function(){clearTimeout(t);return tryEp(k+1)});
+  }
+  tryEp(0)
+  .then(function(r){return r.json()}).then(function(j){
+   var a=j.elements.map(function(e){var y=e.lat||(e.center&&e.center.lat),x=e.lon||(e.center&&e.center.lon);
+    var t=e.tags||{};return{n:t['name:ar']||t.name||t['name:en']||'(بدون اسم)',y:y,x:x,d:dist(la,lo,y,x),ph:(t.phone||t['contact:phone']||t.mobile||'').split(';')[0].trim(),web:t['contact:website']||t.website||'',menu:t['menu:url']||t['contact:menu']||''}})
+    .filter(function(e){return e.y&&e.d<=R}).sort(function(a,b){return a.d-b.d});
+   if(!a.length){st.textContent='مفيش نتايج في حدود ١٠ كم';return}
+   st.textContent='النتايج من الأقرب للأبعد ('+a.length+')';
+   a.slice(0,40).forEach(function(e){var l=document.createElement('a');
+    l.href='https://www.google.com/maps/dir/?api=1&destination='+e.y+','+e.x+'&travelmode=driving';l.target='_blank';
+    var km=e.d<1000?Math.round(e.d)+' متر':(e.d/1000).toFixed(1)+' كم';
+    var w=document.createElement('div');w.className='item';var h=document.createElement('a');h.href=l.href;h.target='_blank';h.className='go';h.innerHTML='<b></b><span>'+km+' - اضغط للتوجيه</span>';h.firstChild.textContent=e.n;w.appendChild(h);
+    var ex=document.createElement('div');ex.className='ex';
+    if(e.ph){var p=document.createElement('a');p.href='tel:'+e.ph.replace(/[^+0-9]/g,'');p.textContent='اتصل '+e.ph;ex.appendChild(p)}
+    var m=e.menu||(i==3||i==4?e.web:'');if(m){var q=document.createElement('a');q.href=m;q.target='_blank';q.textContent=e.menu?'المنيو':'الموقع / المنيو';ex.appendChild(q)}
+    w.appendChild(ex);list.appendChild(w)});
+  }).catch(function(){st.textContent='مقدرتش أوصل لبيانات الأماكن من النت عندك، جرب تاني بعد شوية'});
+ },function(){st.textContent='لازم تسمح للموقع يعرف مكانك'},{enableHighAccuracy:true,timeout:15000});
+}
+</script></body></html>
